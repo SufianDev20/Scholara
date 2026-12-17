@@ -189,7 +189,9 @@ class QAChunkService:
         for page_dict in page_dicts:
             # The layout path labels pages "page_number"; the plain PyMuPDF
             # path (used when OCR is off) labels them "page". Both are 1-based.
-            metadata = page_dict.get("metadata", {}) if isinstance(page_dict, dict) else {}
+            metadata = (
+                page_dict.get("metadata", {}) if isinstance(page_dict, dict) else {}
+            )
             page_number = metadata.get("page_number") or metadata.get("page")
 
             page_text = page_dict.get("text", "") if isinstance(page_dict, dict) else ""
@@ -227,7 +229,9 @@ class QAChunkService:
         # When OCR is explicitly disabled (NEVER) there are no writes to
         # dl.INFO_MESSAGES, so the lock is unnecessary and would serialise
         # extractions that can safely run in parallel.
-        needs_lock = dl is not None and use_ocr is not getattr(dl, "OCRMode", type(None)).NEVER
+        needs_lock = (
+            dl is not None and use_ocr is not getattr(dl, "OCRMode", type(None)).NEVER
+        )
         try:
             if dl and needs_lock:
                 # Hold the lock across clear -> extract -> read so a concurrent
@@ -237,7 +241,11 @@ class QAChunkService:
                     dl.INFO_MESSAGES.truncate(0)
                     started = time.perf_counter()
                     page_dicts = pm4.to_markdown(
-                        doc, page_chunks=True, force_text=True, write_images=False, **kwargs
+                        doc,
+                        page_chunks=True,
+                        force_text=True,
+                        write_images=False,
+                        **kwargs,
                     )
                     elapsed = time.perf_counter() - started
                     # pymupdf4llm prints "OCR on page.number=N/M." per OCR'd page.
@@ -254,9 +262,7 @@ class QAChunkService:
 
         if not isinstance(page_dicts, list) or not page_dicts:
             raise QAChunkError(f"No pages extracted from PDF for {openalex_id}.")
-        text = "\n".join(
-            p.get("text") or "" for p in page_dicts if isinstance(p, dict)
-        )
+        text = "\n".join(p.get("text") or "" for p in page_dicts if isinstance(p, dict))
         logger.info(
             "PDF extraction for %s: %.2fs, %d pages, %d OCR pages",
             openalex_id,
@@ -411,6 +417,7 @@ class QAContextService:
 
         return chosen, {"trimmed": trimmed, "papers": papers}
 
+    # TF-IDF logic
     @staticmethod
     def _select_relevant(
         ordered_chunks: List[Dict], question: str, budget: int, tokens
@@ -457,7 +464,9 @@ class QAContextService:
                     used += cost
 
         # Pass 2: spend whatever is left on the best remaining chunks.
-        rest = sorted((i for i in range(n) if i not in picked), key=lambda i: (-scores[i], i))
+        rest = sorted(
+            (i for i in range(n) if i not in picked), key=lambda i: (-scores[i], i)
+        )
         for i in rest:
             cost = tokens(ordered_chunks[i])
             if used + cost <= budget:
@@ -497,7 +506,9 @@ def resolve_paper_id(raw, alias_map: Dict[str, str], known_ids) -> Optional[str]
 
     token = text.rstrip("/").rsplit("/", 1)[-1].lower()
     if token:
-        matches = [k for k in known if k.rstrip("/").rsplit("/", 1)[-1].lower() == token]
+        matches = [
+            k for k in known if k.rstrip("/").rsplit("/", 1)[-1].lower() == token
+        ]
         if len(matches) == 1:
             return matches[0]
 
